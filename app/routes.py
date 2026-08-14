@@ -1,5 +1,5 @@
 """API routes for submitting and deciding expenses."""
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Path
 from sqlalchemy import update
 from sqlalchemy.orm import Session
 
@@ -61,6 +61,21 @@ def list_expenses(status: Status | None = None, db: Session = Depends(get_db)) -
     if status is not None:
         query = query.filter(Expense.status == status)
     return query.order_by(Expense.id).all()
+
+
+@router.get(
+    "/expenses/recent/{limit}",
+    response_model=list[ExpenseRead],
+    tags=["Expenses"],
+    summary="List recent expenses",
+    description="List the most recently submitted expenses, newest first, capped at `limit`.",
+)
+def list_recent_expenses(
+    limit: int = Path(gt=0, le=500, description="Maximum number of expenses to return."),
+    db: Session = Depends(get_db),
+) -> list[Expense]:
+    """List the `limit` most recently submitted expenses, newest first."""
+    return db.query(Expense).order_by(Expense.id.desc()).limit(limit).all()
 
 
 @router.get(
